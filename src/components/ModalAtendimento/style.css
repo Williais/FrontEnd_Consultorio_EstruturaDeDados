@@ -1,0 +1,63 @@
+.atendimento-titulo-grupo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icone-teal {
+  color: #0d9488;
+}
+
+.atendimento-paciente-box {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.atendimento-paciente-nome {
+  display: block;
+  font-size: 0.9375rem;
+  color: #0f172a;
+}
+
+.atendimento-paciente-cpf {
+  font-size: 0.8125rem;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.atendimento-status-tag {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.campo-select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.campo-textarea {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: #0f172a;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.campo-select:focus,
+.campo-textarea:focus {
+  outline: none;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.15);
+}

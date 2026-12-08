@@ -64,6 +64,28 @@ export async function listarPacientes() {
   }))
 }
 
+export async function chamarProximoPaciente(medico, descricao) {
+  const response = await fetch(`${BASE_URL}/fila/chamar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ medico, descricao }),
+  })
+
+  if (!response.ok) {
+    throw new Error('Erro ao chamar o próximo paciente.')
+  }
+
+  return response.json()
+}
+
+export async function listarHistorico() {
+  const response = await fetch(`${BASE_URL}/fila/historico`)
+  if (!response.ok) {
+    throw new Error('Erro ao carregar o histórico de atendimentos.')
+  }
+  return response.json()
+}
+
 export async function adicionarPacienteNaFila(cpf) {
   const response = await fetch(`${BASE_URL}/fila/${encodeURIComponent(cpf)}`, {
     method: 'POST',

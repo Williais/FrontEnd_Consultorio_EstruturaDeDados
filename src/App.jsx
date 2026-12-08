@@ -1,56 +1,89 @@
-import { useState } from 'react'
-import {Header} from './components/Header/Header'
-import {Card} from './components/Card/Card'
+import { useState, useEffect, useCallback } from 'react'
+import { Header } from './components/Header/Header'
+import { Card } from './components/Card/Card'
 import { Tabela } from './components/Tabela/Tabela'
 import { ModalCadastro } from './components/ModalCadastro/ModalCadastro'
+import { ModalAdicionarFila } from './components/ModalAdicionarFila/ModalAdicionarFila'
+import { ModalFichaPaciente } from './components/ModalFichaPaciente/ModalFichaPaciente'
+import {
+  buscarStatusFila,
+  listarPacientes,
+  cadastrarPaciente,
+  adicionarPacienteNaFila,
+  removerPacienteDaFila,
+} from './services/api'
 import './App.css'
 
 function App() {
-
   const [modalCadastroAberto, setModalCadastroAberto] = useState(false)
+  const [modalFilaAberto, setModalFilaAberto] = useState(false)
+  const [pacienteSelecionado, setPacienteSelecionado] = useState(null)
+  const [pacientesCadastrados, setPacientesCadastrados] = useState([])
+  const [statusFila, setStatusFila] = useState({
+    filaPreferencial: [],
+    filaComum: [],
+    proximoAtendimento: null,
+    regraAlternancia: 'Preferencial',
+    totalAguardando: 0,
+    atendidosHoje: 0,
+  })
 
-  function handleSalvarPaciente(dadosPaciente) {
-    console.log('Paciente cadastrado:', dadosPaciente)
-    setModalCadastroAberto(false)
+  const carregarDados = useCallback(async () => {
+    try {
+      const [dadosFila, dadosPacientes] = await Promise.all([
+        buscarStatusFila(),
+        listarPacientes(),
+      ])
+      setStatusFila(dadosFila)
+      setPacientesCadastrados(dadosPacientes)
+    } catch (erro) {
+      console.error(erro)
+    }
+  }, [])
+
+  useEffect(() => {
+    carregarDados()
+  }, [carregarDados])
+
+  async function handleSalvarPaciente(dadosPaciente) {
+    try {
+      await cadastrarPaciente(dadosPaciente)
+      setModalCadastroAberto(false)
+      await carregarDados()
+      alert('Paciente cadastrado com sucesso!')
+    } catch (erro) {
+      alert(erro.message)
+    }
   }
 
-  const filaPreferencial = [
-  {
-    cpf: '123.456.789-01',
-    nome: 'Maria Helena Silva',
-    dataNascimento: '1958-04-12',
-    possuiDeficiencia: false,
-    horarioEntrada: '2026-11-20T22:13:00',
-  },
-  {
-    cpf: '234.567.890-12',
-    nome: 'Lucas Eduardo Ferreira',
-    dataNascimento: '1995-08-20',
-    possuiDeficiencia: true,
-    horarioEntrada: '2026-11-20T22:27:00',
-  },
-]
+  async function handleAdicionarFila(cpf) {
+    try {
+      await adicionarPacienteNaFila(cpf)
+      setModalFilaAberto(false)
+      await carregarDados()
+    } catch (erro) {
+      alert(erro.message)
+    }
+  }
 
-const filaComum = [
-  {
-    cpf: '123.456.789-01',
-    nome: 'Maria Helena Silva',
-    dataNascimento: '1999-04-12',
-    possuiDeficiencia: false,
-    horarioEntrada: '2026-11-20T22:13:00',
-  },
-  {
-    cpf: '234.567.890-12',
-    nome: 'Lucas Eduardo Ferreira',
-    dataNascimento: '2001-08-20',
-    possuiDeficiencia: false,
-    horarioEntrada: '2026-11-20T22:27:00',
-  },
-]
+  async function handleRemoverFila(cpf) {
+    const confirmar = window.confirm('Deseja remover este paciente da fila?')
+    if (!confirmar) return
+
+    try {
+      await removerPacienteDaFila(cpf)
+      await carregarDados()
+    } catch (erro) {
+      alert(erro.message)
+    }
+  }
 
   return (
     <>
-     <Header onNovoPaciente={() => setModalCadastroAberto(true)} onAdicionarFila={() => {}}/>
+      <Header
+        onNovoPaciente={() => setModalCadastroAberto(true)}
+        onAdicionarFila={() => setModalFilaAberto(true)}
+      />
 
       {modalCadastroAberto && (
         <ModalCadastro
@@ -59,32 +92,55 @@ const filaComum = [
         />
       )}
 
-     <div className="barra-metricas">
-        <Card titulo="Total aguardando" contagem={6} />
-        <Card titulo="Preferencial" contagem={3} iconPrefComun="Preferencial" />
-        <Card titulo="Comum" contagem={3} iconPrefComun="Comum" />
-        <Card titulo="Atendidos hoje" contagem={2} />
-        <Card titulo="Regra de alternância" alternancia="Preferencial" />
-     </div>
+      {modalFilaAberto && (
+        <ModalAdicionarFila
+          pacientes={pacientesCadastrados}
+          onFechar={() => setModalFilaAberto(false)}
+          onAdicionar={handleAdicionarFila}
+        />
+      )}
 
+      {pacienteSelecionado && (
+        <ModalFichaPaciente
+          paciente={pacienteSelecionado}
+          onFechar={() => setPacienteSelecionado(null)}
+        />
+      )}
 
-      <div className='container-tabela'>
+      <div className="barra-metricas">
+        <Card titulo="Total aguardando" contagem={statusFila.totalAguardando} />
+        <Card
+          titulo="Preferencial"
+          contagem={statusFila.filaPreferencial.length}
+          iconPrefComun="Preferencial"
+        />
+        <Card
+          titulo="Comum"
+          contagem={statusFila.filaComum.length}
+          iconPrefComun="Comum"
+        />
+        <Card titulo="Atendidos hoje" contagem={statusFila.atendidosHoje} />
+        <Card
+          titulo="Regra de alternância"
+          alternancia={statusFila.regraAlternancia}
+        />
+      </div>
 
+      <div className="container-tabela">
         <Tabela
           tipo="preferencial"
-          pacientes={filaPreferencial}
-          onVerPaciente={(paciente) => console.log('Abrir ficha:', paciente)} // lembrar de trocar
-          onRemoverFila={(cpf) => console.log('Remover CPF:', cpf)} // lembrar de trocar
+          pacientes={statusFila.filaPreferencial}
+          onVerPaciente={(paciente) => setPacienteSelecionado(paciente)}
+          onRemoverFila={handleRemoverFila}
         />
 
         <Tabela
           tipo="comum"
-          pacientes={filaComum}
-          onVerPaciente={(paciente) => console.log('Abrir ficha:', paciente)} // lembrar de trocar
-          onRemoverFila={(cpf) => console.log('Remover CPF:', cpf)} // lembrar de trocar
+          pacientes={statusFila.filaComum}
+          onVerPaciente={(paciente) => setPacienteSelecionado(paciente)}
+          onRemoverFila={handleRemoverFila}
         />
       </div>
-
     </>
   )
 }
